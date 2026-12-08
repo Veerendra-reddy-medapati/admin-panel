@@ -11,9 +11,10 @@ const App = () => {
       <Routes>
         <Route path="/" element={<Admin />} />
 
-        <Route path="/single-category" element={<SingleCategory />} />
+        <Route path="/admin/single-category" element={<SingleCategory />} />
 
-        <Route path="/two-categories" element={<TwoCategories />} />
+        <Route path="/admin/two-categories" element={<TwoCategories />} />
+
       </Routes>
     </BrowserRouter>
   );
