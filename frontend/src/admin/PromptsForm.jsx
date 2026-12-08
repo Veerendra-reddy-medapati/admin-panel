@@ -48,6 +48,8 @@ const ContactForm = ({ onSubmit, existing }) => {
   const [Prompt, setPrompt] = useState("");
   const [Prompt2, setPrompt2] = useState("");
   const [description, setdescription] = useState("");
+  const [audioUrlsText, setAudioUrlsText] = useState("");
+  const [videoUrlsText, setVideoUrlsText] = useState("");
 
   useEffect(() => {
     if (existing) {
@@ -64,6 +66,8 @@ const ContactForm = ({ onSubmit, existing }) => {
       setPrompt(existing.Prompt || "");
       setPrompt2(existing.Prompt2 || "");
       setdescription(existing.description || "");
+      setAudioUrlsText((existing.audioUrls || []).join("\n"));
+      setVideoUrlsText((existing.videoUrls || []).join("\n"));
     }
   }, [existing]);
 
@@ -90,6 +94,8 @@ const ContactForm = ({ onSubmit, existing }) => {
       Prompt,
       Prompt2,
       description,
+      audioUrls: audioUrlsText.split("\n").map((url) => url.trim()).filter(Boolean),
+      videoUrls: videoUrlsText.split("\n").map((url) => url.trim()).filter(Boolean),
     });
 
     setCategory([]);
@@ -98,6 +104,8 @@ const ContactForm = ({ onSubmit, existing }) => {
     setPrompt("");
     setPrompt2("");
     setdescription("");
+    setAudioUrlsText("");
+    setVideoUrlsText("");
   };
 
   return (
@@ -183,6 +191,25 @@ const ContactForm = ({ onSubmit, existing }) => {
       />
 
       <br />
+      <br />
+      <h4>Audio links for this post (one URL per line)</h4>
+      <textarea
+        value={audioUrlsText}
+        placeholder="https://example.com/audio-1.mp3\nhttps://example.com/audio-2.mp3"
+        rows={4}
+        onChange={(e) => setAudioUrlsText(e.target.value)}
+        style={{ width: "100%", padding: 10, boxSizing: "border-box" }}
+      />
+
+      <h4>Video links for this post (one URL per line)</h4>
+      <textarea
+        value={videoUrlsText}
+        placeholder="https://example.com/video-1.mp4\nhttps://example.com/video-2.mp4"
+        rows={4}
+        onChange={(e) => setVideoUrlsText(e.target.value)}
+        style={{ width: "100%", padding: 10, boxSizing: "border-box" }}
+      />
+
       <br />
 
       <button type="submit">{existing ? "Update" : "Add"}</button>
