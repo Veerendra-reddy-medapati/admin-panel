@@ -1,52 +1,24 @@
+
 import React, { useEffect, useState } from "react";
 
 const ContactForm = ({ onSubmit, existing }) => {
   const categories = [
-    "men",
-    "women",
-    "kid",
-    "couple",
-    "family",
-    "group",
-    "others",
-    "RakshaBandhan",
-    "neon",
-    "Friends",
-    "Monsoon",
-    "Birthday",
-    "Tradition",
-    "Sports",
-    "God",
-    "90's",
-    "Art",
-    "Cards",
-    "Ganesh chaturthi",
-    "Diwali",
-    "Holi",
-    "Janmashtami",
-    "Mahashivratri",
-    "Navratri",
-    "Valentine's Day",
-    "Christmas",
-    "Sad",
-    "Love",
-    "Attitude",
-    "Romantic",
-    "Cars",
-    "Bikes",
-    "Marriage",
-    "Baby Birthday",
-    "Baby Boy",
-    "Baby Girl",
+    "men", "women", "kid", "couple", "family", "group",
+    "others", "RakshaBandhan", "neon", "Friends", "Monsoon",
+    "Birthday", "Tradition", "Sports", "God", "90's", "Art",
+    "Cards", "Ganesh chaturthi", "Diwali", "Holi",
+    "Janmashtami", "Mahashivratri", "Navratri",
+    "Valentine's Day", "Christmas", "Sad", "Love",
+    "Attitude", "Romantic", "Cars", "Bikes", "Marriage",
+    "Baby Birthday", "Baby Boy", "Baby Girl",
   ];
-
-  const mediaTypeCategories = ["image", "video"];
 
   const [Category, setCategory] = useState([]);
   const [mediaType, setmediaType] = useState("");
   const [mediaUrl, setmediaUrl] = useState("");
-  const [Prompt, setPrompt] = useState("");
-  const [Prompt2, setPrompt2] = useState("");
+  const [promptItems, setPromptItems] = useState([
+    { title: "", text: "" },
+  ]);
   const [description, setdescription] = useState("");
   const [audioUrlsText, setAudioUrlsText] = useState("");
   const [videoUrlsText, setVideoUrlsText] = useState("");
@@ -58,25 +30,75 @@ const ContactForm = ({ onSubmit, existing }) => {
           ? existing.Category
           : existing.Category
             ? [existing.Category]
-            : [],
+            : []
       );
 
       setmediaType(existing.mediaType || "");
       setmediaUrl(existing.mediaUrl || "");
-      setPrompt(existing.Prompt || "");
-      setPrompt2(existing.Prompt2 || "");
+
+      // New format with optional titles
+      if (Array.isArray(existing.promptItems) && existing.promptItems.length) {
+        setPromptItems(
+          existing.promptItems.map((item) => ({
+            title: item.title || "",
+            text: item.text || "",
+          }))
+        );
+      } else {
+        // Old format compatibility
+        const oldPrompts =
+          Array.isArray(existing.prompts) && existing.prompts.length
+            ? existing.prompts
+            : [existing.Prompt, existing.Prompt2].filter(Boolean);
+
+        setPromptItems(
+          oldPrompts.length
+            ? oldPrompts.map((text) => ({ title: "", text }))
+            : [{ title: "", text: "" }]
+        );
+      }
+
       setdescription(existing.description || "");
       setAudioUrlsText((existing.audioUrls || []).join("\n"));
       setVideoUrlsText((existing.videoUrls || []).join("\n"));
+    } else {
+      setCategory([]);
+      setmediaType("");
+      setmediaUrl("");
+      setPromptItems([{ title: "", text: "" }]);
+      setdescription("");
+      setAudioUrlsText("");
+      setVideoUrlsText("");
     }
   }, [existing]);
 
   const handleCategoryChange = (category) => {
-    if (Category.includes(category)) {
-      setCategory(Category.filter((cat) => cat !== category));
-    } else {
-      setCategory([...Category, category]);
-    }
+    setCategory((prev) =>
+      prev.includes(category)
+        ? prev.filter((cat) => cat !== category)
+        : [...prev, category]
+    );
+  };
+
+  const handlePromptChange = (index, field, value) => {
+    setPromptItems((prev) =>
+      prev.map((item, i) =>
+        i === index ? { ...item, [field]: value } : item
+      )
+    );
+  };
+
+  const addPrompt = () => {
+    setPromptItems((prev) => [
+      ...prev,
+      { title: "", text: "" },
+    ]);
+  };
+
+  const removePrompt = (index) => {
+    setPromptItems((prev) =>
+      prev.filter((_, i) => i !== index)
+    );
   };
 
   const handleSubmit = (e) => {
@@ -87,22 +109,48 @@ const ContactForm = ({ onSubmit, existing }) => {
       return;
     }
 
+    const validPromptItems = promptItems
+      .filter((item) => item.text.trim())
+      .map((item) => ({
+        title: item.title.trim(),
+        text: item.text,
+      }));
+
+    if (validPromptItems.length === 0) {
+      alert("Enter at least one prompt");
+      return;
+    }
+
     onSubmit({
       Category,
       mediaType,
       mediaUrl,
-      Prompt,
-      Prompt2,
+
+      // New format: title is optional
+      promptItems: validPromptItems,
+
+      // Old format compatibility
+      prompts: validPromptItems.map((item) => item.text),
+      Prompt: validPromptItems[0]?.text || "",
+      Prompt2: validPromptItems[1]?.text || "",
+
       description,
-      audioUrls: audioUrlsText.split("\n").map((url) => url.trim()).filter(Boolean),
-      videoUrls: videoUrlsText.split("\n").map((url) => url.trim()).filter(Boolean),
+
+      audioUrls: audioUrlsText
+        .split("\n")
+        .map((url) => url.trim())
+        .filter(Boolean),
+
+      videoUrls: videoUrlsText
+        .split("\n")
+        .map((url) => url.trim())
+        .filter(Boolean),
     });
 
     setCategory([]);
     setmediaType("");
     setmediaUrl("");
-    setPrompt("");
-    setPrompt2("");
+    setPromptItems([{ title: "", text: "" }]);
     setdescription("");
     setAudioUrlsText("");
     setVideoUrlsText("");
@@ -110,7 +158,7 @@ const ContactForm = ({ onSubmit, existing }) => {
 
   return (
     <form onSubmit={handleSubmit}>
-      <div style={{ marginBottom: "15px" }}>
+      <div style={{ marginBottom: 15 }}>
         <h4>Select Categories</h4>
 
         {categories.map((cat) => (
@@ -119,9 +167,9 @@ const ContactForm = ({ onSubmit, existing }) => {
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: "5px",
-              marginRight: "15px",
-              marginBottom: "10px",
+              gap: 5,
+              marginRight: 15,
+              marginBottom: 10,
             }}
           >
             <input
@@ -140,12 +188,8 @@ const ContactForm = ({ onSubmit, existing }) => {
         onChange={(e) => setmediaType(e.target.value)}
       >
         <option value="">Select Media Type</option>
-
-        {mediaTypeCategories.map((cat) => (
-          <option key={cat} value={cat}>
-            {cat}
-          </option>
-        ))}
+        <option value="image">image</option>
+        <option value="video">video</option>
       </select>
 
       <br />
@@ -154,7 +198,7 @@ const ContactForm = ({ onSubmit, existing }) => {
       <input
         type="text"
         value={mediaUrl}
-        placeholder="Enter URL"
+        placeholder="Enter Media URL"
         required
         onChange={(e) => setmediaUrl(e.target.value)}
       />
@@ -162,57 +206,127 @@ const ContactForm = ({ onSubmit, existing }) => {
       <br />
       <br />
 
-      <input
-        type="text"
-        value={Prompt}
-        placeholder="Enter Prompt..."
-        required
-        onChange={(e) => setPrompt(e.target.value)}
-      />
+      {/* Multiple Prompts with Optional Titles */}
+      <div style={{ marginBottom: 20 }}>
+        <h4>Prompts for this post</h4>
 
-      <br />
-      <br />
+        {promptItems.map((item, index) => (
+          <div
+            key={index}
+            style={{
+              border: "1px solid #ddd",
+              borderRadius: 10,
+              padding: 12,
+              marginBottom: 15,
+            }}
+          >
+            <h4>Prompt {index + 1}</h4>
 
-      <input
-        type="text"
-        value={Prompt2}
-        placeholder="Enter Prompt 2..."
-        onChange={(e) => setPrompt2(e.target.value)}
-      />
+            <input
+              type="text"
+              value={item.title}
+              placeholder="Enter Title (Optional)"
+              onChange={(e) =>
+                handlePromptChange(index, "title", e.target.value)
+              }
+              style={{
+                width: "100%",
+                padding: 10,
+                marginBottom: 10,
+                boxSizing: "border-box",
+              }}
+            />
 
-      <br />
-      <br />
+            <textarea
+              value={item.text}
+              placeholder="Enter Prompt Text..."
+              required={index === 0}
+              rows={5}
+              onChange={(e) =>
+                handlePromptChange(index, "text", e.target.value)
+              }
+              style={{
+                width: "100%",
+                padding: 10,
+                boxSizing: "border-box",
+              }}
+            />
 
-      <input
-        type="text"
+            {promptItems.length > 1 && (
+              <button
+                type="button"
+                onClick={() => removePrompt(index)}
+                style={{ marginTop: 8 }}
+              >
+                Remove Prompt
+              </button>
+            )}
+          </div>
+        ))}
+
+        <button type="button" onClick={addPrompt}>
+          + Add Prompt
+        </button>
+      </div>
+
+      {/* Description */}
+      <h4>Description</h4>
+
+      <textarea
         value={description}
         placeholder="Enter Description..."
+        rows={5}
         onChange={(e) => setdescription(e.target.value)}
+        style={{
+          width: "100%",
+          padding: 10,
+          boxSizing: "border-box",
+          whiteSpace: "pre-wrap",
+        }}
       />
 
       <br />
       <br />
-      <h4>Audio links for this post (one URL per line)</h4>
+
+      {/* Audio Links */}
+      <h4>Audio links (one URL per line)</h4>
+
       <textarea
         value={audioUrlsText}
-        placeholder="https://example.com/audio-1.mp3\nhttps://example.com/audio-2.mp3"
+        placeholder="Enter audio URLs, one per line"
         rows={4}
         onChange={(e) => setAudioUrlsText(e.target.value)}
-        style={{ width: "100%", padding: 10, boxSizing: "border-box" }}
-      />
-
-      <h4>Video links for this post (one URL per line)</h4>
-      <textarea
-        value={videoUrlsText}
-        placeholder="https://example.com/video-1.mp4\nhttps://example.com/video-2.mp4"
-        rows={4}
-        onChange={(e) => setVideoUrlsText(e.target.value)}
-        style={{ width: "100%", padding: 10, boxSizing: "border-box" }}
+        style={{
+          width: "100%",
+          padding: 10,
+          boxSizing: "border-box",
+        }}
       />
 
       <br />
+      <br />
 
-      <button type="submit">{existing ? "Update" : "Add"}</button>
+      {/* Video Links */}
+      <h4>Video links (one URL per line)</h4>
+
+      <textarea
+        value={videoUrlsText}
+        placeholder="Enter video URLs, one per line"
+        rows={4}
+        onChange={(e) => setVideoUrlsText(e.target.value)}
+        style={{
+          width: "100%",
+          padding: 10,
+          boxSizing: "border-box",
+        }}
+      />
+
+      <br />
+      <br />
+
+      <button type="submit">
+        {existing ? "Update" : "Add"}
+      </button>
     </form>
   );
 };
